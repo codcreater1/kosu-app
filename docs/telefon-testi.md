@@ -11,6 +11,9 @@ Simülatörde görülemeyen şeyler. Henüz hiçbiri denenmedi. Deneyince kutuyu
 - [ ] Uzunluğu bilinen bir parkurda mesafe en fazla %5 sapar.
 - [ ] Konum izni kapalıyken koşu adımlardan tahminle kaydedilir.
 - [ ] 3D tur takılmadan oynar.
+- [ ] Sesli koç ekran kilitliyken seçilen aralıkta Türkçe konuşur.
+- [ ] Koç konuşurken müzik kısılır, bitince eski sesine döner.
+- [ ] Koç kapalıyken ya da koşu duraklatılmışken konuşmaz.
 
 ## Paylaşma
 - [ ] GIF WhatsApp'ta hareketli gider.

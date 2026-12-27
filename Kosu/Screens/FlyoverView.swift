@@ -161,7 +161,7 @@ struct FlyoverView: View {
             }
             .accessibilityLabel(isPlaying ? "Durdur" : isFinished ? "Baştan oynat" : "Oynat")
 
-            Slider(value: Binding(get: { progress }, set: seek))
+            Slider(value: Binding(get: { progress }, set: { seek(to: $0) }))
                 .tint(accent)
                 .accessibilityLabel("Turdaki yer")
 

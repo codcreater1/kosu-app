@@ -15,6 +15,8 @@ final class AppModel {
     private(set) var days: [DayRecord] = []
     private(set) var todaySteps = 0
     private(set) var goal: Int
+    /// How often the coach speaks during a run. Nil when it is off, which is the default.
+    private(set) var coachInterval: CoachInterval?
     private(set) var isSetUp: Bool
     private(set) var motionDenied = false
     private(set) var readFailed = false
@@ -39,6 +41,7 @@ final class AppModel {
 
     private enum Key {
         static let goal = "goal"
+        static let coachInterval = "coachInterval"
         static let installDate = "installDate"
         static let celebratedLevel = "celebratedLevel"
         static let wardrobe = "wardrobe"
@@ -54,6 +57,7 @@ final class AppModel {
         drafts = RunDraftStore(fileURL: .applicationSupportDirectory.appending(path: "ActiveRun/draft.json"))
         unfinishedRun = drafts.load()
         goal = defaults.object(forKey: Key.goal) as? Int ?? Self.defaultGoal
+        coachInterval = CoachInterval(rawValue: defaults.integer(forKey: Key.coachInterval))
         isSetUp = defaults.object(forKey: Key.installDate) != nil
     }
 
@@ -87,6 +91,12 @@ final class AppModel {
         days = (try? sync.records()) ?? days
     }
 
+    /// Takes effect with the next run.
+    func setCoachInterval(_ interval: CoachInterval?) {
+        coachInterval = interval
+        defaults.set(interval?.rawValue, forKey: Key.coachInterval)
+    }
+
     /// All runs, newest first.
     func loadRuns() async throws -> [RunSummary] { try await runs.all() }
 
@@ -96,7 +106,7 @@ final class AppModel {
     }
 
     func makeRunSession() -> RunSession {
-        RunSession(source: source, runs: runs, drafts: drafts)
+        RunSession(source: source, runs: runs, drafts: drafts, coachInterval: coachInterval)
     }
 
     /// Hands over the run that was cut off, so it is asked about only once.

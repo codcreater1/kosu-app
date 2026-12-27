@@ -24,13 +24,17 @@ final class RunSession: Identifiable {
     private let runs: RunStore
     private let drafts: RunDraftStore
     private var saving: Task<Void, Never>?
+    /// Nil when the coach is off.
+    private var coach: PaceCoach?
+    private let voice = CoachVoice()
 
     private static let saveInterval = Duration.seconds(10)
 
-    init(source: MotionSource, runs: RunStore, drafts: RunDraftStore) {
+    init(source: MotionSource, runs: RunStore, drafts: RunDraftStore, coachInterval: CoachInterval?) {
         self.source = source
         self.runs = runs
         self.drafts = drafts
+        coach = coachInterval.map(PaceCoach.init)
     }
 
     var completedKilometers: Int { Int(tracker.distanceMeters / 1_000) }
@@ -53,6 +57,7 @@ final class RunSession: Identifiable {
                 latitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude,
                 altitude: fix.altitude, accuracy: fix.horizontalAccuracy, at: fix.timestamp
             )
+            self?.speakIfDue(at: fix.timestamp)
         }
         location.start()
         saving = Task { [weak self] in
@@ -66,6 +71,7 @@ final class RunSession: Identifiable {
     func pause() {
         tracker.pause(at: .now)
         location.stop()
+        voice.stop()
         saveDraft()
     }
 
@@ -91,6 +97,11 @@ final class RunSession: Identifiable {
     func recover(_ draft: RunDraft) async {
         let meters = await Self.pedometerMeters(for: draft.tracker, until: draft.savedAt, source: source)
         complete(draft.finish(pedometerMeters: meters))
+    }
+
+    private func speakIfDue(at date: Date) {
+        let message = coach?.update(meters: tracker.distanceMeters, activeSeconds: tracker.activeDuration(at: date))
+        if let message { voice.say(message.text) }
     }
 
     private func complete(_ summary: RunSummary) {

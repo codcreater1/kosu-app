@@ -1,4 +1,5 @@
 import CoreLocation
+import KosuCore
 import SwiftUI
 
 struct SettingsView: View {
@@ -11,11 +12,22 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
-                GoalPicker(goal: Binding(get: { model.goal }, set: model.setGoal))
+                GoalPicker(goal: Binding(get: { model.goal }, set: { model.setGoal($0) }))
             } header: {
                 Text("Günlük hedef")
             } footer: {
                 Text("Yeni hedef bugünden başlar. Geçmiş günler kendi hedefiyle kalır.")
+            }
+            Section {
+                Picker("Sesli koç", selection: Binding(get: { model.coachInterval }, set: { model.setCoachInterval($0) })) {
+                    Text("Kapalı").tag(CoachInterval?.none)
+                    Text("Her 1 km").tag(CoachInterval?.some(.kilometer))
+                    Text("Her 500 metre").tag(CoachInterval?.some(.halfKilometer))
+                }
+            } header: {
+                Text("Koşu")
+            } footer: {
+                Text("Koşarken tempon sesli söylenir. O sırada müziğin kısılır.")
             }
             Section {
                 permission("Hareket", model.motionDenied ? "Kapalı" : "Açık")
