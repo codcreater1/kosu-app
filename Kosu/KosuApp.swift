@@ -1,30 +1,40 @@
-import KosuCore
+import KosuStore
+import SwiftData
 import SwiftUI
 
 @main
 struct KosuApp: App {
-    var body: some Scene {
-        WindowGroup {
-            StartView()
+    @State private var model: AppModel
+    @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        #if targetEnvironment(simulator)
+        let source = FakeStepSource()
+        #else
+        let source = PedometerStepSource()
+        #endif
+        do {
+            _model = State(initialValue: AppModel(container: try ModelContainer(for: StoredDay.self), source: source))
+        } catch {
+            fatalError("Could not open the app's storage: \(error)")
         }
     }
-}
 
-/// Placeholder until the home screen exists.
-private struct StartView: View {
-    private let level = Level(totalSteps: 0)
-
-    var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "figure.run")
-                .font(.system(size: 72))
-                .accessibilityHidden(true)
-            Text("Seviye \(level.number)")
-                .font(.title.bold())
-            Text("Karakterin yakında burada olacak.")
-                .foregroundStyle(.secondary)
+    var body: some Scene {
+        WindowGroup {
+            Group {
+                if model.isSetUp {
+                    HomeView(model: model)
+                } else {
+                    OnboardingView(model: model)
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
+                Task { await model.refresh() }
+            }
         }
-        .multilineTextAlignment(.center)
-        .padding()
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active { Task { await model.refresh() } }
+        }
     }
 }
